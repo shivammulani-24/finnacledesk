@@ -36,10 +36,10 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
 1.  My application has a chat page, a server and a handler that connects everything to Gemini. Each part has a separate responsibility, which makes the application easier to manage and debug in a structured way.
-2.
+2. The search finds the handbook rules first, and Gemini answers only from those. Then found_rule_ids() checks the reply in plain Python and keeps only the rule IDs the search really returned. A made-up rule like FIN-099 never appears as a source, so every answer can be checked against a real rule.
 3.
 4.The system tries up to 3 times, with a longer wait after each failure. If it still fails, it shows a friendly message instead of crashing.
 5.The model receives the employee's question and the relevant information needed to answer it. We use made-up company data for this project, and API keys are safely stored in the .env file.
-6.
+6. I use a vector index in Chroma. Each rule becomes a vector of numbers, and the desk finds the closest rules by cosine similarity (score = 1 − distance). It matches on meaning, not exact words, so "food spending" still finds the meal-limit rule.
 7.The cost depends on the input and output tokens used by Gemini. We track the actual token counts and response time under each answer, and LangSmith helps us monitor the cost.
-8.
+8. In Module 1 I built call_gemini(), which retries three times and then apologises. In Module 2 I built split_into_rules(), search() and found_rule_ids(); the server, the download and the embedding were given. I worked with Kiro stage by stage: questions, requirements, plan, then code, approving each stop. 
