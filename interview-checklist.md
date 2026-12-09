@@ -35,11 +35,11 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
+1.  My application has a chat page, a server and a handler that connects everything to Gemini. Each part has a separate responsibility, which makes the application easier to manage and debug in a structured way.
 2.
 3.
-4.
-5.
+4.The system tries up to 3 times, with a longer wait after each failure. If it still fails, it shows a friendly message instead of crashing.
+5.The model receives the employee's question and the relevant information needed to answer it. We use made-up company data for this project, and API keys are safely stored in the .env file.
 6.
-7.
+7.The cost depends on the input and output tokens used by Gemini. We track the actual token counts and response time under each answer, and LangSmith helps us monitor the cost.
 8.
