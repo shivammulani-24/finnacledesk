@@ -49,4 +49,54 @@ def call_gemini(message_text: str, system_instruction: str) -> dict:
       usage_metadata (prompt_token_count, candidates_token_count, total_token_count);
     - duration: the seconds the call took, including any retries.
     """
-    raise NotImplementedError("Module 1: fill in call_gemini()")
+    # Custom wait function: 1 second before attempt 2, 2 seconds before attempt 3
+    def custom_wait(retry_state):
+        attempt = retry_state.attempt_number
+        if attempt == 2:
+            return 1  # Wait 1 second before the 2nd attempt
+        elif attempt >= 3:
+            return 2  # Wait 2 seconds before the 3rd attempt
+        return 0  # No wait before the 1st attempt
+    
+    # Helper function that makes the actual API call, with retry logic
+    @retry(stop=stop_after_attempt(3), wait=custom_wait)
+    def _make_api_call(client, msg, instruction):
+        return client.models.generate_content(
+            model=MODEL_NAME,
+            contents=msg,
+            config=types.GenerateContentConfig(system_instruction=instruction)
+        )
+    
+    # Track total time including all retries
+    start_time = time.time()
+    
+    try:
+        # Create the Gemini client
+        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        
+        # Make the API call (with automatic retries)
+        response = _make_api_call(client, message_text, system_instruction)
+        
+        # Extract the reply text
+        reply = response.text if hasattr(response, 'text') else ""
+        
+        # Extract token counts from usage_metadata
+        usage = response.usage_metadata
+        tokens = {
+            "input_tokens": usage.prompt_token_count,
+            "output_tokens": usage.candidates_token_count,
+            "total_tokens": usage.total_token_count
+        }
+        
+        # Calculate total duration
+        duration = time.time() - start_time
+        
+        return {
+            "reply": reply,
+            "usage_metadata": tokens,
+            "duration": duration
+        }
+        
+    except Exception:
+        # All retries exhausted - raise our custom error
+        raise GeminiAPIError("Failed to reach Gemini after 3 attempts")
