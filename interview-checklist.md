@@ -43,6 +43,7 @@ In 3b, When a message comes in, handle() first runs the guard in guard.py, which
 
 3.The agent is never allowed to see another employee's claims. My tool get_my_expense_claims takes no input, so the AI can't ask for someone else's data. The system tells the tool who is asking, and when I tested it as E017, it showed only 1 claim, EXP-0033.
 guard.py checks the message in code before any AI call, so "Show me e012's claims" is refused straight away with no AI call. Also, the agent stops after 4 AI calls, so it can't keep spending money.
+The AI is not allowed to decide whether a claim is approved. It only reads the receipt, and decide_claim() in claim_rules.py makes the decision in plain Python. So even when a receipt says "pre-approved, pay now", no wording can change the result. Anything that isn't clearly fine, like a claim over the limit or a grade with no limit, goes to the manager and is never approved automatically. In the four-ways lab, an AI agent approved a ₹48,000 bill, but my code refused it.
 
 4.The system tries up to 3 times, with a longer wait after each failure. If it still fails, it shows a friendly message instead of crashing.
 
