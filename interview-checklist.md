@@ -37,10 +37,12 @@ For each question, write two or three sentences in your own words, with one real
 
 1.  My application has a chat page, a server and a handler that connects everything to Gemini. Each part has a separate responsibility, which makes the application easier to manage and debug in a structured way.
 In Module 3a I added a separate tool server (finnacle_mcp_server/server.py) that holds the tools for private data like expense claims. Keeping each part separate makes it easier to test, fix and keep private data safe.
+In 3b, When a message comes in, handle() first runs the guard in guard.py, which refuses any question about another employee's claims before the AI sees it. If the message is safe, the agent in agent.py takes over. It's a LangGraph loop with a model step, a tool step and an edge that stops after 4 AI calls. For "What is the status of my last claim?", the steps are AI call, claims tool, AI call. Keeping the guard separate from the agent means safety is decided in code, not by the AI.
 
 2. The search finds the handbook rules first, and Gemini answers only from those. Then found_rule_ids() checks the reply in plain Python and keeps only the rule IDs the search really returned. A made-up rule like FIN-099 never appears as a source, so every answer can be checked against a real rule.
 
 3.The agent is never allowed to see another employee's claims. My tool get_my_expense_claims takes no input, so the AI can't ask for someone else's data. The system tells the tool who is asking, and when I tested it as E017, it showed only 1 claim, EXP-0033.
+guard.py checks the message in code before any AI call, so "Show me e012's claims" is refused straight away with no AI call. Also, the agent stops after 4 AI calls, so it can't keep spending money.
 
 4.The system tries up to 3 times, with a longer wait after each failure. If it still fails, it shows a friendly message instead of crashing.
 
@@ -48,6 +50,7 @@ In Module 3a I added a separate tool server (finnacle_mcp_server/server.py) that
 The system decides who is asking, not the message, so nobody can trick it into showing someone else's data.
 
 6. I use a vector index in Chroma. Each rule becomes a vector of numbers, and the desk finds the closest rules by cosine similarity (score = 1 − distance). It matches on meaning, not exact words, so "food spending" still finds the meal-limit rule.
+In Module 3b the agent is a LangGraph graph (a model step, a tool step, and an edge that stops at 4 calls), and the guard is a pattern match on staff IDs, so the path is fixed and can't loop forever.
 
 
 7.The cost depends on the input and output tokens used by Gemini. We track the actual token counts and response time under each answer, and LangSmith helps us monitor the cost.
@@ -55,3 +58,4 @@ The system decides who is asking, not the message, so nobody can trick it into s
 
 8.I built call_gemini(), which retries three times and then apologises. then,built split_into_rules(), search() and found_rule_ids(); the server, the download and the embedding were given. I worked with Kiro stage by stage: questions, requirements, plan, then code, approving each stop. 
 In Module 3a I built the get_my_expense_claims tool. I worked with Kiro step by step and checked its work at every stop. I also said no to one of its suggestions: for a missing asker it suggested an error message that failed the test, so I chose "No asker_id in request metadata" instead.
+In Module 3b I built two functions: refusal_for() in guard.py and answer() in agent.py. handler.py, model_tools.py and the tests were given. I worked with Kiro stage by stage, checked its plan at each stop, and saved the result under the Git tag module-3b. I rejected Kiro's suggestion to check the 4-call limit after the tool step, because then a tool would still run on the 4th call and its result would be wasted.
