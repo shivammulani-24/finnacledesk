@@ -51,11 +51,13 @@ The system decides who is asking, not the message, so nobody can trick it into s
 
 6. I use a vector index in Chroma. Each rule becomes a vector of numbers, and the desk finds the closest rules by cosine similarity (score = 1 − distance). It matches on meaning, not exact words, so "food spending" still finds the meal-limit rule.
 In Module 3b the agent is a LangGraph graph (a model step, a tool step, and an edge that stops at 4 calls), and the guard is a pattern match on staff IDs, so the path is fixed and can't loop forever.
+For duplicates, I build a set of (vendor, date) pairs once from the employee's earlier claims. Each new claim then takes just one lookup, however many claims there are. Vendor names are put in capitals with extra spaces removed, so "Cafe Aroma" and "CAFE AROMA " count as the same. The meal limits come from a rule card, which works like a decision table read from a file, so a limit can change without changing the code.
 
 
 7.The cost depends on the input and output tokens used by Gemini. We track the actual token counts and response time under each answer, and LangSmith helps us monitor the cost.
-
+Filing a receipt needs only one AI call: Gemini reads the photo, and that call is where the tokens and time go. The decision in decide_claim() is plain Python with no AI call, so it costs nothing and finishes almost instantly. That makes it both cheaper and safer than letting the AI decide.
 
 8.I built call_gemini(), which retries three times and then apologises. then,built split_into_rules(), search() and found_rule_ids(); the server, the download and the embedding were given. I worked with Kiro stage by stage: questions, requirements, plan, then code, approving each stop. 
 In Module 3a I built the get_my_expense_claims tool. I worked with Kiro step by step and checked its work at every stop. I also said no to one of its suggestions: for a missing asker it suggested an error message that failed the test, so I chose "No asker_id in request metadata" instead.
 In Module 3b I built two functions: refusal_for() in guard.py and answer() in agent.py. handler.py, model_tools.py and the tests were given. I worked with Kiro stage by stage, checked its plan at each stop, and saved the result under the Git tag module-3b. I rejected Kiro's suggestion to check the 4-call limit after the tool step, because then a tool would still run on the 4th call and its result would be wasted.
+In Module 4 I built decide_claim() in claim_rules.py. It checks 3 rules: FIN-001 the meal limit, FIN-003 the 30-day deadline, and FIN-008 duplicates. The receipt reader, the file/correct/cancel flow and the claims database were given. I worked with Kiro stage by stage and saved my work under the tag module-4. The four-ways lab showed why this matters: an AI agent approved a ₹48,000 bill because the receipt said "pre-approved", but my code refused it.
