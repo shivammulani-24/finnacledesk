@@ -35,16 +35,18 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.  My application has a chat page, a server and a handler that connects everything to Gemini. Each part has a separate responsibility, which makes the application easier to manage and debug in a structured way.
-In Module 3a I added a separate tool server (finnacle_mcp_server/server.py) that holds the tools for private data like expense claims. Keeping each part separate makes it easier to test, fix and keep private data safe.
-In 3b, When a message comes in, handle() first runs the guard in guard.py, which refuses any question about another employee's claims before the AI sees it. If the message is safe, the agent in agent.py takes over. It's a LangGraph loop with a model step, a tool step and an edge that stops after 4 AI calls. For "What is the status of my last claim?", the steps are AI call, claims tool, AI call. Keeping the guard separate from the agent means safety is decided in code, not by the AI.
+1.The chat page sends every message to the server, which passes it to one function: handle(message, asker). The asker comes from the session, not from what the user types.
+Inside handle(), a guard runs first. It's a regex check that blocks any question about another employee's data before any LLM call. If the message is safe, it goes to the agent, a LangGraph StateGraph with a model node, a tool node, and a conditional edge that stops after 4 LLM calls. The tools live on a separate MCP server, so private data can only be reached through tools I control.
+I kept the parts separate so each one does one job, is easy to test, and keeps the safety rules in code, not in the AI. I wouldn't add more parts unless there was a real need, because every extra part adds cost, delay and more things that can break.
 
 2. The search finds the handbook rules first, and Gemini answers only from those. Then found_rule_ids() checks the reply in plain Python and keeps only the rule IDs the search really returned. A made-up rule like FIN-099 never appears as a source, so every answer can be checked against a real rule.
 
-3.The agent is never allowed to see another employee's claims. My tool get_my_expense_claims takes no input, so the AI can't ask for someone else's data. The system tells the tool who is asking, and when I tested it as E017, it showed only 1 claim, EXP-0033.
-guard.py checks the message in code before any AI call, so "Show me e012's claims" is refused straight away with no AI call. Also, the agent stops after 4 AI calls, so it can't keep spending money.
-The AI is not allowed to decide whether a claim is approved. It only reads the receipt, and decide_claim() in claim_rules.py makes the decision in plain Python. So even when a receipt says "pre-approved, pay now", no wording can change the result. Anything that isn't clearly fine, like a claim over the limit or a grade with no limit, goes to the manager and is never approved automatically. In the four-ways lab, an AI agent approved a ₹48,000 bill, but my code refused it.
-In module 5, Neither the AI nor the code approves a claim it can't check: those go to a real manager, and only the manager decides. The manager decides with an Approve or Reject link signed with a secret key, so if someone changes even one letter, the link is refused. Only the first click counts, so clicking Approve twice, or Approve and then Reject, changes nothing the second time. When I tested Ishaan's ₹1,800 claim, a second click showed "Decision already recorded … Nothing was changed".
+3. Safety rules go in code not prompts since prompts can be tricked.
+The agent cannot access other's data. get_my_expense_claims takes no inputs. The asker ID is passed through the MCP request's _meta by the system, so the AI can't ask for anyone else. As E017, it returns only EXP-0033.
+The guard blocks requests like 'show me e012's claims' before any LLM call, so it costs zero tokens.
+The agent stops after 4 LLM calls. The model node counts them and the conditional edge stops the loop.
+The agent does not decide the money. the AI only reads the receipt, and decide_claim(), a pure function, makes the decision. In the four-ways lab, an AI agent approved a ₹48,000 bill because the receipt said 'pre-approved' (a prompt injection), but my code refused it.
+When anything unclear goes to a manager, or the amount exceeds the grade limit,wor there is no rule mentioned then it goes to the manager. 
 
 4.The system tries up to 3 times, with a longer wait after each failure. If it still fails, it shows a friendly message instead of crashing.
 
